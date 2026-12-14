@@ -1,0 +1,8 @@
+.sort-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 18px}
+.sort-controls label{font-size:.82rem;font-weight:700;color:var(--muted)}
+.sort-controls select{width:auto;min-width:150px;max-width:100%;padding:10px 12px}
+.sort-controls .btn{padding:10px 14px}
+.chat-contacts .sort-controls{margin:12px 0;gap:7px}
+.chat-contacts .sort-controls label{font-size:.72rem}
+.chat-contacts .sort-controls select{width:100%;min-width:0}
+@media(max-width:600px){.sort-controls{display:grid;grid-template-columns:1fr 1fr}.sort-controls select{width:100%;min-width:0}.sort-controls .btn{grid-column:1/-1}}

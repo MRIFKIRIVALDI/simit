@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/bootstrap.php';
 
-use Simit\Core\Sql;
+use Simit\Core\{Sort,Sql};
 use Simit\Policies\{AccountPolicy,AttachmentPolicy,ModulePolicy,ProfilePolicy,TaskPolicy};
 
 $assert=function(bool $condition,string $message):void {
@@ -26,11 +26,19 @@ $assert(!TaskPolicy::submit($user,$otherAssigned),'User can submit another user 
 $assert(TaskPolicy::approve($admin) && !TaskPolicy::approve($user),'Task approval role is incorrect.');
 $assert(AttachmentPolicy::download($user,$assigned+['uploader_id'=>3]),'PIC cannot download task attachment.');
 $assert(!AttachmentPolicy::download($user,$otherAssigned+['uploader_id'=>3]),'User can download unrelated attachment.');
-$assert(ModulePolicy::update($user,'pc') && !ModulePolicy::delete($user,'pc'),'Module policy is incorrect.');
+$assert(ModulePolicy::update($user,'pc') && ModulePolicy::delete($user,'pc') && ModulePolicy::delete($user,'perangkat') && !ModulePolicy::delete($user,'software'),'Module policy is incorrect.');
 $assert(AccountPolicy::manage($admin) && !AccountPolicy::manage($user),'Account policy is incorrect.');
 $assert(ProfilePolicy::update($user,2) && !ProfilePolicy::update($user,3),'Profile ownership policy is incorrect.');
 $assert(Sql::identifier('created_at',['id','created_at'])==='created_at','Allowed sort column was rejected.');
 $assert(Sql::direction('sideways')==='DESC','Invalid sort direction was not normalized.');
+$sortQuery=$_GET;
+$_GET=['sort'=>'id DESC; DROP TABLE users','direction'=>'sideways'];
+$safeSort=Sort::resolve(['newest'=>['Newest','x.created_at'],'name'=>['Name','x.name']],'newest');
+$assert($safeSort['order']==='x.created_at DESC','Unsafe sort input was not rejected.');
+$_GET=['sort'=>'name','direction'=>'ASC'];
+$safeSort=Sort::resolve(['newest'=>['Newest','x.created_at'],'name'=>['Name','x.name']],'newest');
+$assert($safeSort['order']==='x.name ASC','Valid sort input was rejected.');
+$_GET=$sortQuery;
 
 $rejected=false;
 try{Sql::identifier('id DESC; DROP TABLE users',['id']);}catch(InvalidArgumentException){$rejected=true;}

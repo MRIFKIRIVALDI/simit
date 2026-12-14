@@ -15,6 +15,6 @@ final class ModulePolicy
         return self::admin($user) || in_array($module, self::USER_WRITABLE, true);
     }
 
-    public static function delete(array $user, string $module): bool { return self::admin($user); }
+    public static function delete(array $user, string $module): bool { return self::admin($user) || in_array($module, ['pc','perangkat'], true); }
     private static function admin(array $user): bool { return ($user['role'] ?? '') === 'admin'; }
 }
