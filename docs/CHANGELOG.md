@@ -1,5 +1,21 @@
 # Changelog SIMIT
 
+## 2026-12-15 — Perbaikan tombol impor dan sinkronisasi notifikasi chat
+
+- Form inventaris pada `src/Views/crud/index.php` kini menampilkan satu tombol `Impor data`. Tombol membuka pemilih file; sesudah XLSX/CSV dipilih, `public/assets/js/inventory-import.js` mengirim form secara otomatis. `public/assets/css/inventory-transfer.css` menyembunyikan input file bawaan dan menjaga susunan pada mobile. `src/Views/layouts/app.php` memuat skrip baru.
+- Pada `public/index.php`, membuka halaman `/chat` menandai notifikasi chat milik akun login sebagai terbaca tanpa mengubah notifikasi tugas. Membuka percakapan menandai pesan dari lawan itu terbaca sebelum badge kontak dihitung; polling chat menandai notifikasi percakapan tersebut terbaca.
+- Tidak ada perubahan struktur database. Pengujian lint PHP/JS dan tes aplikasi dicatat setelah perbaikan; perilaku klik dan notifikasi pada dua browser belum diuji manual.
+
+## 2026-12-15 — Chat, Excel inventaris, dashboard, dan entry point hosting
+
+- Chat: `public/index.php` menambah `GET /chat/poll` yang hanya membaca percakapan milik pengguna login dan peer aktif, serta balasan JSON pada `POST /chat/send`. `src/Views/chat/index.php` mengubah pembandingan ID pengirim menjadi numerik, sehingga pesan sendiri kanan dan lawan kiri. `public/assets/js/chat.js` mengirim tanpa reload dan mengambil pesan baru tiap 3 detik ketika tab aktif; teks pesan dimasukkan sebagai teks biasa, bukan HTML. CSS chat yang ada sudah memiliki gaya kanan/kiri.
+- Inventaris: `src/Core/InventorySheet.php` membuat ekspor XLSX, template XLSX kosong, pembaca XLSX/CSV, dan impor berdasarkan kode aset. `public/index.php` menambah route `/pc|perangkat/export`, `/template`, dan POST `/import`; `src/Views/crud/index.php`, `public/assets/css/inventory-transfer.css`, dan `src/Views/layouts/app.php` menambah kontrol impor/ekspor. ID yang sama dengan jenis aset yang sama diperbarui; ID baru ditambahkan; ID kosong, ID berulang di file, IP bentrok, atau baris bermasalah dilewati. Setiap baris memakai savepoint dalam transaksi; data yang sudah ada tidak dihapus. Batas unggah 5 MB dan maksimum 5.000 baris.
+- Dashboard: `public/index.php` kini menghitung jumlah baris perangkat dan jumlah unit secara terpisah; `src/Views/dashboard/index.php` menampilkan keduanya. Pada database lokal saat diuji: 67 baris perangkat dan jumlah kuantitas 579 unit. Angka 579 sebelumnya memang berasal dari `SUM(assets.quantity)`, bukan 579 jenis perangkat.
+- Hosting: `index.php` root memuat `public/index.php`; `.htaccess` root meneruskan route dan aset ke `public/` serta menolak akses HTTP ke folder kode/data dan dokumen sensitif. Tetap pertahankan `.env` dan folder upload hosting saat deployment.
+- Database: tidak ada migration baru; impor Excel hanya mengubah inventaris saat pengguna mengunggah file dan memilih impor. Data lokal tidak ikut dalam push GitHub.
+- Pengujian yang dilakukan: lint PHP pada file aplikasi, tes smoke/workflow/communication/policy, dan `tests/inventory_spreadsheet.php` untuk ekspor serta baca ulang template dan data nyata. Simulasi impor ID lama dan ID baru dijalankan dengan rollback (`dryRun=true`) pada database lokal; tidak menyimpan perubahan uji. Excel menghasilkan 42 PC dan 67 perangkat; pembaca CSV sumber mengenali 42 PC dan 67 perangkat; dashboard 67 baris/579 unit. Tes impor via antarmuka web, chat dua browser, dan aturan `.htaccess` pada cPanel belum dilakukan.
+- File baru: `index.php`, `src/Core/InventorySheet.php`, `public/assets/js/chat.js`, `public/assets/css/inventory-transfer.css`, `tests/inventory_spreadsheet.php`. File lain yang berubah: `.htaccess`, `public/index.php`, `src/Views/chat/index.php`, `src/Views/dashboard/index.php`, `src/Views/crud/index.php`, `src/Views/layouts/app.php` dan dokumen terkait.
+
 ## 2026-12-14 — Pengurutan daftar per menu
 
 - Menambahkan kontrol `Urutkan berdasarkan` dan arah naik/turun pada daftar PC, perangkat lain, software, tugas, ACC Tugas, akun, audit, notifikasi, serta kontak chat.

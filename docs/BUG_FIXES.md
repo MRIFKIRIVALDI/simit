@@ -1,5 +1,30 @@
 # Bug Fixes SIMIT
 
+## Perbaikan 15 Desember 2026 — tombol impor dan notifikasi chat
+
+- **Tombol impor:** sebelumnya input file yang terlihat harus dipilih dahulu, sedangkan tombol `Impor data` bertipe submit memicu validasi browser `Pilih file` bila belum ada file. Sekarang tombol membuka dialog file dan pemilihan file langsung mengirim form. Perubahan: `src/Views/crud/index.php`, `public/assets/js/inventory-import.js`, `public/assets/css/inventory-transfer.css`, `src/Views/layouts/app.php`.
+- **Notifikasi chat:** sebelumnya membuka menu atau percakapan menandai `messages.read_at`, tetapi tidak memperbarui `notifications.read_at`, sehingga titik merah lonceng tertinggal. Sekarang notifikasi dengan `link_url` chat yang dimiliki pengguna login ditandai terbaca ketika menu Chat dibuka; polling menandai notifikasi percakapan terkait saja. Notifikasi lain tidak diubah. Perubahan: `public/index.php`.
+- **Batas pengujian:** pengujian visual dialog file dan sinkronisasi dua akun di browser/hosting belum dilakukan.
+
+## Perbaikan 15 Desember 2026
+
+### Gelembung chat dan pembaruan pesan
+
+- **Penyebab posisi salah:** `sender_id` hasil PDO dapat berupa string, sedangkan ID pengguna di view berupa integer; perbandingan `===` menjadikan pesan sendiri terlihat seperti pesan lawan.
+- **Solusi:** perbandingan ID dinormalisasi ke integer di `src/Views/chat/index.php`. `public/index.php` menambah route polling yang hanya mengambil pesan untuk pasangan akun yang sah, dan respons JSON pada kirim pesan; `public/assets/js/chat.js` melakukan polling 3 detik serta mengirim pesan tanpa reload.
+- **Uji:** lint PHP/JS dan tes umum lulus. Interaksi dua akun di browser belum diuji.
+
+### Angka 579 di dashboard
+
+- **Sumber angka:** `SUM(quantity)` pada 67 baris `assets` bertipe `Perangkat` di MySQL lokal menghasilkan 579 unit.
+- **Solusi:** kartu dashboard menampilkan 67 sebagai jumlah baris inventaris dan 579 sebagai jumlah unit. Query yang dipakai menghitung dua ukuran terpisah dari data aktif.
+- **Uji:** `tests/inventory_spreadsheet.php` membaca 67 baris dan menghitung 579 unit.
+
+### Impor Excel berulang
+
+- **Perilaku:** `assets.code` adalah ID unik. Baris dengan ID sama dan jenis sama memperbarui aset yang ada; baris baru menambah aset. Baris dengan ID kosong, berulang dalam file, konflik jenis, atau data tidak valid dilewati tanpa menghentikan baris lain.
+- **Uji:** ekspor XLSX dan template PC/perangkat berhasil dibaca ulang; ID lama dan baru diuji melalui simulasi impor lokal dengan rollback. Uji impor melalui browser dan data hosting belum dilakukan.
+
 ## Audit 14 Desember 2026
 
 ### Bug penambahan PC

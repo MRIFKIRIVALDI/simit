@@ -1,0 +1,5 @@
+.inventory-transfer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.inventory-transfer form{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.inventory-transfer small{flex-basis:100%;color:var(--muted)}
+.inventory-import-file{position:absolute;width:1px;height:1px;padding:0;opacity:0;overflow:hidden;clip-path:inset(50%);pointer-events:none}
+@media(max-width:760px){.inventory-transfer,.inventory-transfer form{display:grid;width:100%}.inventory-transfer .btn{width:100%;max-width:none}}

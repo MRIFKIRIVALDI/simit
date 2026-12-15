@@ -1,5 +1,15 @@
 # Deployment SIMIT ke cPanel
 
+## Tambahan rilis 15 Desember 2026
+
+- Perbaikan susulan tombol impor juga memerlukan `public/assets/js/inventory-import.js`, versi terbaru `src/Views/crud/index.php`, `public/assets/css/inventory-transfer.css`, dan `src/Views/layouts/app.php`. Sinkronisasi notifikasi chat memerlukan versi terbaru `public/index.php`. Tidak ada migration tambahan.
+
+- Upload `index.php` dan `.htaccess` di root project (`public_html` jika project langsung berada di sana). Root index memuat `public/index.php`; aturan rewrite root meneruskan `/assets/*` ke `public/assets/*` serta route aplikasi ke root index. Pastikan cPanel/LiteSpeed mengaktifkan `.htaccess` dan mod_rewrite; tes `/`, `/login`, `/chat`, dan file CSS/JS setelah upload. Jangan menjadikan folder `src`, `storage`, `database`, atau `docs` dapat diakses publik.
+- Upload file baru `src/Core/InventorySheet.php`, `public/assets/js/chat.js`, `public/assets/css/inventory-transfer.css` serta file yang berubah: `public/index.php`, `src/Views/chat/index.php`, `src/Views/dashboard/index.php`, `src/Views/crud/index.php`, `src/Views/layouts/app.php`. Sertakan `index.php` dan `.htaccess` root yang baru/diubah. Perubahan lain dari rilis sebelumnya tetap mengikuti daftar di bawah.
+- Di PHP Selector, pastikan ekstensi `pdo_mysql`, `mbstring`, `fileinfo`, `zip`, `dom`, dan `libxml` tersedia. XLSX butuh `zip` dan pembaca XML; batas upload server (`upload_max_filesize`, `post_max_size`) harus mengizinkan file sampai 5 MB.
+- Tidak ada migration baru pada rilis ini. Backup database sebelum mencoba impor dari browser karena ID yang sama memperbarui data lama. Unduh ekspor saat ini terlebih dahulu sebagai arsip pemeriksaan. Jangan memindahkan database lokal ke hosting secara otomatis.
+- Uji dua akun chat untuk arah gelembung dan pesan baru tanpa refresh; uji ekspor/template PC dan perangkat, lalu lakukan impor terbatas setelah backup. Tes ini belum dijalankan pada cPanel.
+
 ## Prinsip
 
 Deployment dilakukan dari lokal ke cPanel tanpa mengganti database hosting. `.env` hosting, folder upload, avatar, session, dan log tidak boleh ditimpa.

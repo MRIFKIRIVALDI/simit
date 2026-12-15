@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require dirname(__DIR__) . '/bootstrap.php';
 
-use Simit\Core\{Auth,Csrf,Database,Demo,LookupOptions,Sort,Sql,Upload,View};
+use Simit\Core\{Auth,Csrf,Database,Demo,InventorySheet,LookupOptions,Sort,Sql,Upload,View};
 use Simit\Policies\{AccountPolicy,AttachmentPolicy,Gate,ModulePolicy,ProfilePolicy,TaskPolicy};
 
 $path = trim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '', '/');
@@ -57,9 +57,24 @@ if (preg_match('#^notifikasi/buka/(\d+)$#',$path,$m)) {
     if(!$notification){http_response_code(404);exit('Notifikasi tidak ditemukan.');}$pdo->prepare('UPDATE notifications SET read_at=COALESCE(read_at,CURRENT_TIMESTAMP) WHERE id=? AND user_id=?')->execute([(int)$m[1],Auth::user()['id']]);$target=(string)($notification['link_url']?:'/notifikasi');if(!str_starts_with($target,'/')||str_starts_with($target,'//'))$target='/notifikasi';header('Location: '.$target);exit;
 }
 
+if ($path === 'chat/poll' && $method === 'GET') {
+    $uid=(int)Auth::user()['id']; $peerId=(int)($_GET['user']??0); $after=max(0,(int)($_GET['after']??0));
+    header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store, private');
+    $peerCheck=$pdo->prepare('SELECT id FROM users WHERE id=? AND is_active=1');$peerCheck->execute([$peerId]);
+    if(!$peerId||$peerId===$uid||!$peerCheck->fetchColumn()){http_response_code(404);echo json_encode(['error'=>'Percakapan tidak ditemukan']);exit;}
+    $stmt=$pdo->prepare('SELECT id,sender_id,body,created_at FROM messages WHERE id>? AND ((sender_id=? AND recipient_id=?) OR (sender_id=? AND recipient_id=?)) ORDER BY id ASC LIMIT 100');
+    $stmt->execute([$after,$uid,$peerId,$peerId,$uid]);$new=$stmt->fetchAll();
+    $mark=$pdo->prepare('UPDATE messages SET read_at=CURRENT_TIMESTAMP WHERE sender_id=? AND recipient_id=? AND read_at IS NULL');$mark->execute([$peerId,$uid]);
+    $notices=$pdo->prepare('UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE user_id=? AND link_url=? AND read_at IS NULL');$notices->execute([$uid,'/chat?user='.$peerId]);
+    echo json_encode(['messages'=>$new,'user_id'=>$uid],JSON_INVALID_UTF8_SUBSTITUTE);exit;
+}
 if ($path === 'chat' || $path === 'chat/send') {
     $uid=(int)Auth::user()['id'];$peerId=(int)($_GET['user']??$_POST['recipient_id']??0);
-    if($path==='chat/send'&&$method==='POST'){Csrf::verify();$body=trim((string)($_POST['body']??''));if($peerId===$uid||$body===''||mb_strlen($body)>2000){flash('error',__('Pesan tidak valid.','Invalid message.'));redirect('chat'.($peerId?'?user='.$peerId:''));}$check=$pdo->prepare('SELECT id FROM users WHERE id=? AND is_active=1');$check->execute([$peerId]);if(!$check->fetchColumn()){flash('error',__('Penerima tidak ditemukan.','Recipient not found.'));redirect('chat');}$pdo->prepare('INSERT INTO messages(sender_id,recipient_id,body) VALUES(?,?,?)')->execute([$uid,$peerId,$body]);notify_user($peerId,__('Pesan chat baru','New chat message'),Auth::user()['name'].': '.mb_strimwidth($body,0,90,'…'),'/chat?user='.$uid);redirect('chat?user='.$peerId);}
+    if($path==='chat/send'&&$method==='POST'){Csrf::verify();$body=trim((string)($_POST['body']??''));$json=str_contains((string)($_SERVER['HTTP_ACCEPT']??''),'application/json');if($peerId===$uid||$body===''||mb_strlen($body)>2000){if($json){http_response_code(422);header('Content-Type: application/json');echo json_encode(['error'=>__('Pesan tidak valid.','Invalid message.')]);exit;}flash('error',__('Pesan tidak valid.','Invalid message.'));redirect('chat'.($peerId?'?user='.$peerId:''));}$check=$pdo->prepare('SELECT id FROM users WHERE id=? AND is_active=1');$check->execute([$peerId]);if(!$check->fetchColumn()){if($json){http_response_code(404);header('Content-Type: application/json');echo json_encode(['error'=>__('Penerima tidak ditemukan.','Recipient not found.')]);exit;}flash('error',__('Penerima tidak ditemukan.','Recipient not found.'));redirect('chat');}$pdo->prepare('INSERT INTO messages(sender_id,recipient_id,body) VALUES(?,?,?)')->execute([$uid,$peerId,$body]);$sentId=(int)$pdo->lastInsertId();notify_user($peerId,__('Pesan chat baru','New chat message'),Auth::user()['name'].': '.mb_strimwidth($body,0,90,'…'),'/chat?user='.$uid);if($json){header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store, private');echo json_encode(['id'=>$sentId,'sender_id'=>$uid,'body'=>$body,'created_at'=>date('Y-m-d H:i:s')],JSON_INVALID_UTF8_SUBSTITUTE);exit;}redirect('chat?user='.$peerId);}
+    if($path==='chat'){
+        $pdo->prepare("UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE user_id=? AND link_url LIKE '/chat?user=%' AND read_at IS NULL")->execute([$uid]);
+        if($peerId>0&&$peerId!==$uid)$pdo->prepare('UPDATE messages SET read_at=CURRENT_TIMESTAMP WHERE sender_id=? AND recipient_id=? AND read_at IS NULL')->execute([$peerId,$uid]);
+    }
     $sort=Sort::resolve(['recent'=>[__('Pesan terakhir','Last message'),'last_message'],'name'=>[__('Nama','Name'),'u.name'],'unread'=>[__('Belum dibaca','Unread'),'unread']],'recent');
     $users=$pdo->prepare("SELECT u.id,u.name,u.role,(SELECT COUNT(*) FROM messages m WHERE m.sender_id=u.id AND m.recipient_id=? AND m.read_at IS NULL) unread,(SELECT MAX(created_at) FROM messages m2 WHERE (m2.sender_id=u.id AND m2.recipient_id=?) OR (m2.sender_id=? AND m2.recipient_id=u.id)) last_message FROM users u WHERE u.is_active=1 AND u.id<>? ORDER BY ".$sort['order'].',u.name ASC');$users->execute([$uid,$uid,$uid,$uid]);$contacts=$users->fetchAll();$messages=[];$peer=null;if($peerId){$s=$pdo->prepare('SELECT id,name,role FROM users WHERE id=? AND is_active=1');$s->execute([$peerId]);$peer=$s->fetch();if($peer){$pdo->prepare('UPDATE messages SET read_at=CURRENT_TIMESTAMP WHERE sender_id=? AND recipient_id=? AND read_at IS NULL')->execute([$peerId,$uid]);$s=$pdo->prepare('SELECT m.*,s.name sender_name FROM messages m JOIN users s ON s.id=m.sender_id WHERE (m.sender_id=? AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=?) ORDER BY m.created_at ASC,m.id ASC LIMIT 300');$s->execute([$uid,$peerId,$peerId,$uid]);$messages=$s->fetchAll();}}
     View::render('chat/index',['title'=>'Chat','contacts'=>$contacts,'messages'=>$messages,'peer'=>$peer,'sort'=>$sort]);exit;
@@ -122,6 +137,7 @@ if ($path === '') {
         'pc' => (int)$pdo->query("SELECT COUNT(*) FROM assets WHERE type='PC' AND archived_at IS NULL")->fetchColumn(),
         'problem' => (int)$pdo->query("SELECT COUNT(*) FROM assets WHERE status IN ('Perlu Servis','Rusak') AND archived_at IS NULL")->fetchColumn(),
         'units' => (int)$pdo->query("SELECT COALESCE(SUM(quantity),0) FROM assets WHERE type='Perangkat' AND archived_at IS NULL")->fetchColumn(),
+        'device_groups' => (int)$pdo->query("SELECT COUNT(*) FROM assets WHERE type='Perangkat' AND archived_at IS NULL")->fetchColumn(),
         'open_tasks' => (int)$pdo->query("SELECT COUNT(*) FROM tasks WHERE status NOT IN ('Selesai','Dibatalkan','Menunggu Verifikasi')")->fetchColumn(),
     ];
     $attention=$pdo->query("SELECT a.*,l.name location FROM assets a LEFT JOIN locations l ON l.id=a.location_id WHERE a.status IN ('Perlu Servis','Rusak') AND a.archived_at IS NULL ORDER BY a.updated_at DESC LIMIT 5")->fetchAll();
@@ -137,6 +153,30 @@ $configs = [
 ];
 
 $parts=explode('/',$path); $module=$parts[0]; $action=$parts[1]??'index'; $id=isset($parts[2])?(int)$parts[2]:0;
+
+if(in_array($module,['pc','perangkat'],true)&&in_array($action,['export','template','import'],true)){
+    if($action==='import'){
+        if($method!=='POST'){http_response_code(405);exit('Method not allowed.');}
+        Gate::authorize(ModulePolicy::create(Auth::user(),$module));Csrf::verify();
+        $file=$_FILES['inventory_file']??null;
+        try{
+            if(!$file||$file['error']!==UPLOAD_ERR_OK||$file['size']>5242880||$file['size']<1)throw new RuntimeException('Pilih file Excel/CSV maksimal 5 MB.');
+            $extension=strtolower(pathinfo((string)$file['name'],PATHINFO_EXTENSION));
+            if(!in_array($extension,['xlsx','csv'],true)||!is_uploaded_file($file['tmp_name']))throw new RuntimeException('Format file harus XLSX atau CSV.');
+            $rows=InventorySheet::read($file['tmp_name'],$module,$extension);
+            $result=InventorySheet::import($pdo,$module,$rows);
+            Auth::audit('import','assets',null,sprintf('%s: %d baru, %d diperbarui, %d dilewati',$module,$result['created'],$result['updated'],$result['skipped']));
+            flash('success',sprintf('Impor selesai: %d baru, %d diperbarui, %d dilewati.',$result['created'],$result['updated'],$result['skipped']));
+            if($result['errors'])flash('error',implode(' ',array_slice($result['errors'],0,5)).(count($result['errors'])>5?' Lihat dan perbaiki file sumber untuk baris lainnya.':''));
+        }catch(Throwable $e){error_log('[SIMIT] inventory import: '.$e->getMessage());flash('error',$e instanceof RuntimeException?$e->getMessage():'Impor gagal. Periksa format dan isi file.');}
+        redirect($module,303);
+    }
+    if($method!=='GET'){http_response_code(405);exit('Method not allowed.');}
+    $file=InventorySheet::xlsx($module,$action==='template'?[]:InventorySheet::rows($pdo,$module));
+    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    header('Content-Disposition: attachment; filename="simit-'.$module.'-'.$action.'.xlsx"');
+    header('Content-Length: '.filesize($file));header('Cache-Control: private, no-store');readfile($file);unlink($file);exit;
+}
 
 if ($module === 'laporan') {
     $rows=$pdo->query("SELECT l.name location,COUNT(a.id) asset_groups,COALESCE(SUM(a.quantity),0) units,SUM(CASE WHEN a.status='Baik' THEN 1 ELSE 0 END) healthy,SUM(CASE WHEN a.status IN ('Perlu Servis','Rusak') THEN 1 ELSE 0 END) problem FROM locations l LEFT JOIN assets a ON a.location_id=l.id AND a.archived_at IS NULL GROUP BY l.id ORDER BY l.name")->fetchAll();

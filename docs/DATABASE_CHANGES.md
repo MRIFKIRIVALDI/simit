@@ -70,3 +70,9 @@ Migration lokal harus diuji pada MySQL/MariaDB lokal dan diimpor ke hosting hany
 ## Fitur pengurutan daftar
 
 Perubahan pengurutan pada menu inventaris, software, tugas, ACC, akun, audit, notifikasi, dan chat hanya mengubah `ORDER BY` pada query baca. Fitur ini tidak membuat tabel atau kolom, tidak menjalankan migration, dan tidak mengubah data yang telah diimpor. Pilihan kolom SQL berasal dari daftar tetap pada `public/index.php` melalui `src/Core/Sort.php`.
+
+## Impor/ekspor Excel (15 Desember 2026)
+
+Tidak ada migration baru. File XLSX/CSV mengikuti kolom sheet PC dan Perangkat Lain. `assets.code` menjadi kunci pencocokan; ID yang sudah ada hanya boleh memperbarui jenis aset yang sama. Detail PC disimpan di `pc_details`; lokasi/kategori dibuat di tabel lookup bila belum ada. Impor memeriksa ID berulang dalam file, jumlah, RAM, tanggal, format dan kepemilikan IP, serta constraint MySQL. Baris gagal di-rollback melalui savepoint lalu dilaporkan; baris lain yang valid tetap disimpan. Kolom kosong pada baris pembaruan dapat mengganti data lama dengan NULL/default, jadi tinjau file sebelum impor. Ekspor dan template tidak mengubah database.
+
+Data lokal yang berisi 42 PC dan 67 baris perangkat bukan bagian dari repository Git dan tidak otomatis masuk database hosting. Dashboard lokal menghitung 67 baris perangkat dan 579 unit (`SUM(quantity)`).

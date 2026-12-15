@@ -1,6 +1,6 @@
 # Dokumentasi Pemeliharaan SIMIT
 
-Terakhir diperbarui: 14 Desember 2026.
+Terakhir diperbarui: 15 Desember 2026.
 
 ## Gambaran umum
 
@@ -40,6 +40,12 @@ Dokumentasi ini mengikuti arsitektur aktual agar tidak menyesatkan proses mainte
 ## Pengurutan daftar
 
 Di atas daftar PC, perangkat lain, software, tugas, ACC Tugas, akun, audit, notifikasi, dan kontak chat tersedia pilihan `Urutkan berdasarkan` beserta arah naik/turun. Kolom yang tersedia berbeda sesuai isi menu. Urutan tersimpan dalam parameter URL sehingga dapat dibagikan atau dibuka kembali. Nilai URL yang tidak dikenal dikembalikan ke pilihan bawaan.
+
+## Chat dan Excel inventaris
+
+Pada halaman chat, pesan sendiri berada di kanan dan pesan lawan di kiri. Pesan baru dicek otomatis setiap 3 detik ketika tab aktif; tombol Kirim mengirim tanpa memuat ulang halaman. Jika JavaScript tidak aktif, form tetap menggunakan alur submit biasa.
+
+Pada halaman PC dan Perangkat Lain tersedia `Ekspor Excel`, `Unduh template kosong`, dan `Impor Excel / CSV`. Unduh template, isi kolom sesuai header, simpan sebagai `.xlsx` atau `.csv`, lalu unggah. Kode inventaris adalah kunci: kode baru membuat data baru, kode yang sudah ada memperbarui data dengan jenis yang sama. Baris bermasalah dilewati dan jumlah berhasil/gagal tampil setelah impor. Maksimum 5 MB dan 5.000 baris. Lakukan backup database sebelum impor besar.
 
 ## Import inventaris dari CSV
 

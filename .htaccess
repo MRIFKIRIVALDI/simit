@@ -1,4 +1,10 @@
 Options -Indexes
-<FilesMatch "^(\.env|.*\.sqlite(?:-wal|-shm)?|composer\.(json|lock)|README\.md|DESIGN\.md|PRD_.*\.md)$">
+RewriteEngine On
+RewriteRule ^(?:bin|database|docs|src|storage|tests|\.git|\.github)(?:/|$) - [F,NC]
+RewriteRule ^(?:bootstrap\.php|.*\.(?:md|sql|sqlite|log|env|csv|xlsx|zip))$ - [F,NC]
+RewriteRule ^assets/(.*)$ public/assets/$1 [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [QSA,L]
+<FilesMatch "^(?:\.env(?:\..*)?|\.gitignore|composer\.(?:json|lock))$">
     Require all denied
 </FilesMatch>
