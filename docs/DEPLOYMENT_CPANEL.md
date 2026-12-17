@@ -1,5 +1,17 @@
 # Deployment SIMIT ke cPanel
 
+## Pembaruan tugas logbook 17 Desember 2026
+
+Kode tampilan yang berubah: `public/index.php`, `src/Views/tasks/result_v2.php`, dan `src/Views/crud/index.php`. Tidak ada migration untuk impor logbook. Data 161 tugas saat ini hanya berada di MySQL lokal, sehingga push GitHub/upload kode tidak mengisinya ke database hosting. Jangan mengganti database hosting dengan dump lokal atau mengunggah `storage/imports/` dan backup ke folder publik. Importir `bin/import_task_logbooks.php` sengaja menolak lingkungan production; pemindahan data historis ke hosting memerlukan persiapan tersendiri dengan backup hosting dan pemetaan akun hosting. Lihat [import-tugas-logbook.md](import-tugas-logbook.md).
+
+## Rilis peminjaman 17 Desember 2026
+
+1. Backup database hosting melalui cPanel → phpMyAdmin → pilih database SIMIT → **Export** → SQL. Download juga `storage/loan-letters/` jika ada, `storage/uploads/`, dan `storage/avatars/`. Simpan backup di luar web root.
+2. Unggah **lebih dulu** hanya `database/migrations/mysql/005_loans.sql`, lalu jalankan `php bin/migrate.php` sekali dari Terminal cPanel di root proyek. Verifikasi tabel `loans` dan `loan_items` tersedia sebelum kode aplikasi baru diaktifkan; dashboard baru membutuhkan kedua tabel tersebut. Migration hanya menambah tabel. Jangan jalankan seeder atau perintah pengosongan database.
+3. Unggah kode: `bootstrap.php`, `public/index.php`, `src/Core/Upload.php`, `src/Routes/loans.php`, seluruh `src/Views/loans/`, `src/Views/layouts/app.php`, `src/Views/dashboard/index.php`, `public/assets/css/loans.css`, dan `public/assets/js/loan-availability.js`. Jangan menimpa `.env` hosting, database, atau isi `storage/`. Dokumen dan `tests/loans.php` boleh disimpan untuk maintenance. Pastikan `storage/loan-letters/` dapat dibuat/ditulis oleh PHP dan tidak dapat diakses langsung dari browser.
+4. Uji akun user dan admin: pengajuan, surat, persetujuan, penolakan, pengembalian, stok pada tanggal bertabrakan, dan dashboard. Uji di hosting sebelum dipakai untuk data asli. Tidak ada cache Laravel; proyek ini PHP native.
+5. Jika gagal, hentikan pengajuan baru dan kembalikan file kode dari backup. Pulihkan database hanya setelah memeriksa efek migration dan pengajuan yang sudah masuk. Jangan hapus surat yang sudah terunggah. Rollback schema memerlukan pemeriksaan data nyata lebih dulu.
+
 ## Tambahan rilis 15 Desember 2026
 
 - Perbaikan susulan tombol impor juga memerlukan `public/assets/js/inventory-import.js`, versi terbaru `src/Views/crud/index.php`, `public/assets/css/inventory-transfer.css`, dan `src/Views/layouts/app.php`. Sinkronisasi notifikasi chat memerlukan versi terbaru `public/index.php`. Tidak ada migration tambahan.

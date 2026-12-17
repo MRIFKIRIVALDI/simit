@@ -21,7 +21,7 @@ if ($path === 'motion') {
 if ($path === 'demo' || str_starts_with($path, 'demo/')) {
     if ($method !== 'GET') { http_response_code(405); header('Allow: GET'); exit('Demo hanya dapat dilihat.'); }
     $module=$path==='demo'?'dashboard':substr($path,5);
-    $titles=['dashboard'=>'Dashboard','pc'=>__('Inventaris PC','PC Inventory'),'perangkat'=>__('Perangkat Lain','Other Devices'),'software'=>'Software','tugas'=>__('Tugas IT','IT Tasks'),'chat'=>'Chat','laporan'=>__('Laporan','Reports'),'profil'=>__('Profil Saya','My Profile')];
+    $titles=['dashboard'=>'Dashboard','pc'=>__('Inventaris PC','PC Inventory'),'perangkat'=>__('Perangkat Lain','Other Devices'),'software'=>'Software','tugas'=>__('Tugas IT','IT Tasks'),'peminjaman'=>__('Peminjaman','Loans'),'chat'=>'Chat','laporan'=>__('Laporan','Reports'),'profil'=>__('Profil Saya','My Profile')];
     if(!isset($titles[$module])){http_response_code(404);exit('Demo page not found.');}
     View::renderDemo('demo/app',['title'=>$titles[$module],'module'=>$module,'demo'=>Demo::preview()]); exit;
 }
@@ -44,6 +44,7 @@ if ($path === '' && !Auth::user()) {
     View::render('landing/index', ['title' => __('SIMIT — Sistem Inventaris dan Manajemen IT','SIMIT — IT Inventory and Management System')]); exit;
 }
 Auth::requireLogin();
+require BASE_PATH . '/src/Routes/loans.php';
 
 if ($path === 'notifikasi') {
     $uid=(int)Auth::user()['id'];
@@ -142,7 +143,8 @@ if ($path === '') {
     ];
     $attention=$pdo->query("SELECT a.*,l.name location FROM assets a LEFT JOIN locations l ON l.id=a.location_id WHERE a.status IN ('Perlu Servis','Rusak') AND a.archived_at IS NULL ORDER BY a.updated_at DESC LIMIT 5")->fetchAll();
     if(Auth::isAdmin()){$tasks=$pdo->query("SELECT t.*,u.name assignee FROM tasks t LEFT JOIN users u ON u.id=t.assignee_id WHERE t.status NOT IN ('Selesai','Dibatalkan','Menunggu Verifikasi') ORDER BY CASE t.priority WHEN 'Tinggi' THEN 1 WHEN 'Sedang' THEN 2 ELSE 3 END, t.created_at DESC LIMIT 6")->fetchAll();}else{$stmt=$pdo->prepare("SELECT t.*,u.name assignee FROM tasks t LEFT JOIN users u ON u.id=t.assignee_id WHERE t.status NOT IN ('Selesai','Dibatalkan','Menunggu Verifikasi') AND (t.assignee_id IS NULL OR t.assignee_id=?) ORDER BY CASE t.priority WHEN 'Tinggi' THEN 1 WHEN 'Sedang' THEN 2 ELSE 3 END,t.created_at DESC LIMIT 6");$stmt->execute([Auth::user()['id']]);$tasks=$stmt->fetchAll();}
-    View::render('dashboard/index',compact('stats','attention','tasks')+['title'=>'Dashboard']); exit;
+    $loans=$pdo->query("SELECT l.id,l.number,l.borrower_name,l.starts_on,l.ends_on,a.code,a.name,li.quantity FROM loans l JOIN loan_items li ON li.loan_id=l.id JOIN assets a ON a.id=li.asset_id WHERE l.status='Disetujui' AND l.returned_at IS NULL AND l.starts_on<=CURDATE() ORDER BY l.ends_on,l.id")->fetchAll();
+    View::render('dashboard/index',compact('stats','attention','tasks','loans')+['title'=>'Dashboard']); exit;
 }
 
 $configs = [
@@ -263,7 +265,7 @@ if ($action==='index') {
         'software'=>['newest'=>[__('Terbaru','Newest'),'x.created_at'],'name'=>[__('Nama aplikasi','Application name'),'x.name'],'category'=>[__('Kategori','Category'),'x.category'],'status'=>[__('Status','Status'),'x.status'],'starts'=>[__('Mulai penggunaan','Start date'),'x.starts_at'],'ends'=>[__('Selesai penggunaan','End date'),'x.ends_at']],
         'tugas'=>['newest'=>[__('Terbaru','Newest'),'x.created_at'],'number'=>[__('Nomor','Number'),'x.number'],'title'=>[__('Judul','Title'),'x.title'],'priority'=>[__('Prioritas','Priority'),"CASE x.priority WHEN 'Tinggi' THEN 3 WHEN 'Sedang' THEN 2 ELSE 1 END"],'assignee'=>[__('Dikerjakan oleh','Handled by'),'u.name'],'status'=>[__('Status','Status'),'x.status'],'due'=>[__('Tenggat','Due date'),'x.due_at']],
     };
-    $sort=Sort::resolve($choices,'newest');
+    $sort=Sort::resolve($choices,$module==='tugas'?'number':'newest',$module==='tugas'?'ASC':'DESC');
     $sql="SELECT x.*";
     if($table==='assets')$sql.=',l.name location,c.name category'.($module==='pc'?',p.pc_name,p.ip_address,p.ram_gb,p.os_version,p.additional_devices':'');
     if($table==='tasks')$sql.=',u.name assignee';

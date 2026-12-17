@@ -14,7 +14,21 @@ final class Upload
      */
     public static function taskAttachment(array $file): ?array
     {
-        if (!isset($file['error']) || (int) $file['error'] === UPLOAD_ERR_NO_FILE) return null;
+        return self::storePrivate($file, 'uploads', false);
+    }
+
+    /** A request letter is mandatory and stored outside the public document root. */
+    public static function loanLetter(array $file): array
+    {
+        return self::storePrivate($file, 'loan-letters', true);
+    }
+
+    private static function storePrivate(array $file, string $folder, bool $required): ?array
+    {
+        if (!isset($file['error']) || (int) $file['error'] === UPLOAD_ERR_NO_FILE) {
+            if ($required) throw new RuntimeException('Surat permohonan wajib dilampirkan.');
+            return null;
+        }
         if ((int) $file['error'] !== UPLOAD_ERR_OK) throw new RuntimeException('Upload lampiran gagal.');
 
         $size = (int) ($file['size'] ?? 0);
@@ -29,7 +43,7 @@ final class Upload
             throw new RuntimeException('File gambar tidak valid.');
         }
 
-        $directory = BASE_PATH . '/storage/uploads';
+        $directory = BASE_PATH . '/storage/' . $folder;
         if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
             throw new RuntimeException('Folder upload tidak dapat dibuat.');
         }

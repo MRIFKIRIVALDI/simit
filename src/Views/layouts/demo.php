@@ -7,14 +7,14 @@
   <title><?=e($title)?> · Demo SIMIT</title>
   <meta name="robots" content="noindex,nofollow"><meta name="description" content="Demo read-only SIMIT">
   <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
-  <link rel="stylesheet" href="/assets/css/app.css"><link rel="stylesheet" href="/assets/css/theme.css"><link rel="stylesheet" href="/assets/css/demo.css">
+  <link rel="stylesheet" href="/assets/css/app.css"><link rel="stylesheet" href="/assets/css/theme.css"><link rel="stylesheet" href="/assets/css/demo.css"><link rel="stylesheet" href="/assets/css/demo-current.css">
 </head>
 <body class="app-shell demo-user-shell">
 <aside class="sidebar" id="sidebar">
   <a class="brand" href="/demo"><img src="/assets/img/logo-simit.png" alt="Logo SIMIT"><span><strong>SIMIT</strong><small>GTTC · IT Division</small></span></a>
   <div class="demo-readonly-label"><span></span><?=__('Demo · Hanya lihat','Demo · Read only')?></div>
   <nav>
-  <?php $nav=['dashboard'=>['',__('Dashboard','Dashboard')],'pc'=>['pc',__('Inventaris PC','PC Inventory')],'perangkat'=>['perangkat',__('Perangkat Lain','Other Devices')],'software'=>['software','Software'],'tugas'=>['tugas',__('Tugas IT','IT Tasks')],'chat'=>['chat','Chat'],'laporan'=>['laporan',__('Laporan','Reports')],'profile'=>['profil',__('Profil Saya','My Profile')]];foreach($nav as $icon=>$item):$href=$item[0];?>
+  <?php $nav=['dashboard'=>['',__('Dashboard','Dashboard')],'pc'=>['pc',__('Inventaris PC','PC Inventory')],'perangkat'=>['perangkat',__('Perangkat Lain','Other Devices')],'software'=>['software','Software'],'tugas'=>['tugas',__('Tugas IT','IT Tasks')],'peminjaman'=>['peminjaman',__('Peminjaman','Loans')],'chat'=>['chat','Chat'],'laporan'=>['laporan',__('Laporan','Reports')],'profile'=>['profil',__('Profil Saya','My Profile')]];foreach($nav as $icon=>$item):$href=$item[0];?>
     <a href="/demo<?=$href?'/'.$href:''?>" class="<?=($module===($href?:'dashboard'))?'active':''?>"><span class="nav-icon"><?=nav_icon($icon)?></span><?=e($item[1])?></a>
   <?php endforeach;?>
   </nav>

@@ -9,6 +9,10 @@
 /storage/uploads/*
 /storage/sessions/*
 /storage/backups/*
+/storage/imports/*
+/storage/loan-letters/*
+/storage/imports/*
+/storage/loan-letters/*
 !/storage/logs/.gitkeep
 !/storage/uploads/.gitkeep
 !/storage/sessions/.gitkeep

@@ -1,0 +1,40 @@
+CREATE TABLE IF NOT EXISTS loans (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    number VARCHAR(40) NULL,
+    requester_id BIGINT UNSIGNED NOT NULL,
+    borrower_name VARCHAR(190) NOT NULL,
+    responsible_user_id BIGINT UNSIGNED NOT NULL,
+    starts_on DATE NOT NULL,
+    ends_on DATE NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'Diajukan',
+    letter_original_name VARCHAR(255) NOT NULL,
+    letter_stored_name VARCHAR(100) NOT NULL,
+    letter_mime_type VARCHAR(100) NOT NULL,
+    letter_size_bytes INT UNSIGNED NOT NULL,
+    reviewed_by BIGINT UNSIGNED NULL,
+    reviewed_at DATETIME NULL,
+    review_note VARCHAR(500) NULL,
+    returned_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_loans_number (number),
+    KEY idx_loans_period_status (status, starts_on, ends_on),
+    KEY idx_loans_requester (requester_id),
+    KEY idx_loans_responsible (responsible_user_id),
+    CONSTRAINT fk_loans_requester FOREIGN KEY (requester_id) REFERENCES users(id),
+    CONSTRAINT fk_loans_responsible FOREIGN KEY (responsible_user_id) REFERENCES users(id),
+    CONSTRAINT fk_loans_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id),
+    CONSTRAINT chk_loans_period CHECK (starts_on <= ends_on),
+    CONSTRAINT chk_loans_status CHECK (status IN ('Diajukan','Disetujui','Ditolak','Dikembalikan'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS loan_items (
+    loan_id BIGINT UNSIGNED NOT NULL,
+    asset_id BIGINT UNSIGNED NOT NULL,
+    quantity INT UNSIGNED NOT NULL DEFAULT 1,
+    PRIMARY KEY (loan_id, asset_id),
+    KEY idx_loan_items_asset (asset_id),
+    CONSTRAINT fk_loan_items_loan FOREIGN KEY (loan_id) REFERENCES loans(id) ON DELETE CASCADE,
+    CONSTRAINT fk_loan_items_asset FOREIGN KEY (asset_id) REFERENCES assets(id),
+    CONSTRAINT chk_loan_items_quantity CHECK (quantity > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1,5 +1,30 @@
 # Changelog SIMIT
 
+## 2026-12-17 — Landing page dan demo mengikuti fitur terbaru
+
+- Landing page menambahkan peminjaman alat pada kartu fitur, alur kerja, dan daftar kemampuan peran. Tombol demo langsung tersedia, angka ilustrasi diberi konteks data contoh, dan tautan kartu fitur membuka preview yang relevan.
+- Demo user menambah menu `/demo/peminjaman` dengan contoh permohonan, periode, penanggung jawab, alat, status, dan surat ilustrasi. Dashboard demo menampilkan pinjaman aktif; angka inventaris/tugas dihitung dari fixture.
+- Demo Tugas kini benar menampilkan `Demo::preview()['tasks']` serta penjelasan tugas bersama, ACC Admin, dan riwayat selesai. Fixture tetap fiktif dan terpisah dari 161 tugas logbook di MySQL lokal.
+- File yang diubah: `src/Core/Demo.php`, `public/index.php`, `src/Views/demo/app.php`, `src/Views/layouts/demo.php`, `src/Views/landing/index.php`, `public/assets/css/landing.css`. File baru: `public/assets/css/demo-current.css`.
+- Tidak ada migration atau perubahan data database. Uji HTTP lokal untuk `/`, `/demo`, dan seluruh menu demo lulus (200 tanpa warning); POST ke demo Peminjaman ditolak (405). Detail ada di [DEMO_AND_DATA_ISOLATION.md](DEMO_AND_DATA_ISOLATION.md).
+
+## 2026-12-17 — Impor riwayat tugas dari dua logbook
+
+- Membaca seluruh aktivitas logbook Rifki/Hawari dan memasukkan 161 tugas asli ke MySQL lokal: Rifki 103, Hawari 58; nomor TSK-001–TSK-161; status Selesai; total estimasi 63.540 menit. Tanggal asli dipertahankan, termasuk tanggal tidak berurutan dan dua aktivitas Rifki setelah tanggal impor.
+- Menambah `bin/prepare_task_logbooks.py`, `bin/import_task_logbooks.php`, dan `tests/logbook_import.php`. Importir memakai pratinjau, identitas akun eksplisit, backup tabel terkait, transaksi, fingerprint audit, serta pemeriksaan impor ulang. Tidak menambah tabel/migration atau menimpa data lama. Pengulangan apply terbukti 0 baru/161 dilewati.
+- `public/index.php`: default urutan tugas berdasarkan nomor naik. `src/Views/tasks/result_v2.php`: tampilkan instruksi, kategori, prioritas, estimasi, dan tenggat. `src/Views/crud/index.php`: label Dikerjakan oleh. `.gitignore`: lindungi data impor dan surat peminjaman dari commit.
+- Tes seluruh nilai hasil impor, relasi, policy, serta render daftar/detail PHP lulus; browser visual dan hosting belum diuji. Rincian pemetaan, berkas privat, backup, dan hasil pengujian: [import-tugas-logbook.md](import-tugas-logbook.md).
+
+## 2026-12-17 — Menu peminjaman inventaris
+
+- Semua akun aktif dapat mengajukan alat yang tersedia dengan nama peminjam, periode, akun penanggung jawab, jumlah per alat, dan surat permohonan. Nomor `PJM-TAHUN-ID` dibuat otomatis. Admin menyetujui, menolak, atau menandai pengembalian.
+- Pengguna biasa melihat pengajuan miliknya atau yang menjadi tanggung jawabnya; admin melihat semua. Surat privat hanya dapat diunduh oleh pihak tersebut. Notifikasi dikirim saat pengajuan dan perubahan status.
+- Stok dicek berdasarkan pengajuan/peminjaman pada tanggal bertabrakan; pinjaman yang melewati batas dan belum kembali tetap menahan stok. Dashboard menampilkan alat yang sedang dipinjam beserta tanggalnya.
+- Form menampilkan sisa stok untuk periode terpilih melalui `GET /peminjaman/ketersediaan`; pemeriksaan ulang di server tetap dilakukan saat simpan.
+- File kode baru/berubah: `database/migrations/mysql/005_loans.sql`, `src/Routes/loans.php`, `src/Views/loans/{index,form,detail}.php`, `public/assets/css/loans.css`, `public/assets/js/loan-availability.js`, `tests/loans.php`, `src/Core/Upload.php`, `public/index.php`, `src/Views/layouts/app.php`, `src/Views/dashboard/index.php`, `bootstrap.php`.
+- Versi sebelum/sesudah: proyek belum memiliki nomor versi formal; ini rilis fitur 17 Desember 2026. Migration menambah dua tabel tanpa mengubah data lama.
+- Pengujian: migration berhasil pada MySQL lokal; `tests/smoke.php` lulus; `tests/loans.php` memverifikasi tabel, relasi, reservasi stok untuk tanggal bertabrakan, dan rollback; lint PHP serta pemeriksaan sintaks JavaScript berhasil. Alur browser dua akun, upload surat nyata, dan cPanel belum diuji.
+
 ## 2026-12-15 — Perbaikan tombol impor dan sinkronisasi notifikasi chat
 
 - Form inventaris pada `src/Views/crud/index.php` kini menampilkan satu tombol `Impor data`. Tombol membuka pemilih file; sesudah XLSX/CSV dipilih, `public/assets/js/inventory-import.js` mengirim form secara otomatis. `public/assets/css/inventory-transfer.css` menyembunyikan input file bawaan dan menjaga susunan pada mobile. `src/Views/layouts/app.php` memuat skrip baru.

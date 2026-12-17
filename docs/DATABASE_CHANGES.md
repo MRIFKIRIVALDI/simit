@@ -1,5 +1,15 @@
 # Perubahan Database SIMIT
 
+## 17 Desember 2026 — Data historis tugas logbook
+
+Tidak ada perubahan schema atau migration untuk impor ini. Database lokal menerima 161 baris `tasks` (Rifki 103/Hawari 58), 161 `audit_logs`, dan 161 `task_status_history`. Tidak ada perubahan akun atau data inventaris. Status Selesai mengikuti instruksi impor historis; `verified_by` dan `completed_at` tetap NULL agar tidak merekayasa ACC atau waktu selesai. Backup tabel terkait, metode deduplikasi, rincian tanggal, dan hasil validasi tercatat di [import-tugas-logbook.md](import-tugas-logbook.md). Apply ulang tidak menambah baris.
+
+## 17 Desember 2026 — Peminjaman alat
+
+Migration `database/migrations/mysql/005_loans.sql` menambah tabel `loans` dan `loan_items` tanpa mengubah atau menghapus tabel lama. `loans` menyimpan nomor unik, pengaju (`requester_id`), nama peminjam, akun penanggung jawab (`responsible_user_id`), tanggal mulai/akhir, status, metadata surat, peninjau, catatan, dan waktu pengembalian. Ketiga ID pengguna memakai foreign key ke `users.id`. `loan_items` menyimpan pasangan unik `loan_id`–`asset_id` dan jumlah positif dengan foreign key ke `loans.id` serta `assets.id`. Index status/periode, akun, dan alat mendukung pencarian.
+
+Status: `Diajukan`, `Disetujui`, `Ditolak`, `Dikembalikan`. Pengajuan dan pinjaman disetujui mengurangi stok tersedia selama periode bertabrakan. Pinjaman terlambat yang belum ditandai kembali tetap menahan stok. Tidak ada seeder atau pemindahan data lama. Migration telah dijalankan dan relasi diuji di MySQL lokal; hosting belum diuji.
+
 ## Kondisi sebelum maintenance
 
 - Driver runtime: PDO MySQL/MariaDB.

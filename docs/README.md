@@ -1,6 +1,12 @@
 # Dokumentasi Pemeliharaan SIMIT
 
-Terakhir diperbarui: 15 Desember 2026.
+Landing page dan demo telah diperbarui pada 17 Desember 2026 untuk menjelaskan peminjaman alat dan alur tugas terbaru. Pengunjung dapat membuka `/demo/peminjaman` tanpa akun menggunakan data ilustrasi. Batas akses demo dijelaskan pada [DEMO_AND_DATA_ISOLATION.md](DEMO_AND_DATA_ISOLATION.md).
+
+Impor tugas 17 Desember 2026: [pengisian Tugas berdasarkan logbook Rifki dan Hawari](import-tugas-logbook.md) menjelaskan 161 tugas lokal, pemetaan kolom, tanggal asli, backup, dan cara impor ulang tanpa duplikasi.
+
+Menu Peminjaman (17 Desember 2026): akun aktif dapat mengajukan alat berstatus baik dengan surat permohonan, periode, nama peminjam, dan akun penanggung jawab. Admin meninjau dan menandai pengembalian; dashboard menampilkan alat yang masih dipinjam. Rincian ada di `CHANGELOG.md`, `DATABASE_CHANGES.md`, `STORAGE_AND_UPLOAD.md`, dan `DEPLOYMENT_CPANEL.md`. Proyek ini PHP native dengan PDO MySQL, bukan Laravel.
+
+Terakhir diperbarui: 17 Desember 2026.
 
 ## Gambaran umum
 

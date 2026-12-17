@@ -1,5 +1,14 @@
 # Storage dan Upload SIMIT
 
+## Surat permohonan peminjaman (17 Desember 2026)
+
+- Folder fisik: `storage/loan-letters/`, dibuat saat upload pertama. Pertahankan dan backup folder ini saat deployment.
+- Metadata: `loans.letter_original_name`, `letter_stored_name`, `letter_mime_type`, `letter_size_bytes`. Relasi ke pengaju/penanggung jawab ada di `loans.requester_id`/`responsible_user_id`.
+- Format PDF, JPG/JPEG, PNG; maksimum 10 MB. MIME dibaca dari isi file, gambar diperiksa valid, dan nama fisik dibuat acak.
+- Upload berlangsung saat pengajuan dibuat. Jika transaksi gagal setelah file dipindah, file baru dihapus. Surat tidak dihapus saat status berubah; penghapusan pengajuan belum disediakan agar riwayat utuh.
+- Unduh melalui `GET /peminjaman/surat/{id}` setelah pemeriksaan login dan hak admin/pengaju/penanggung jawab. File berada di luar `public/`; `.htaccess` root melarang akses langsung ke `storage/` jika root proyek berada di `public_html`.
+- Pada cPanel, PHP harus bisa menulis `storage/loan-letters/`, dan folder harus tetap privat. Upload/unduh nyata di cPanel belum diuji.
+
 ## Foto profil
 
 - Folder fisik: `storage/avatars/`.
